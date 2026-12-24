@@ -18,7 +18,6 @@
  */
 
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { isJsonObject } from '../../core/json.js';
 import { resolveRepoRoot } from '../../core/repo-root.js';
@@ -192,12 +191,7 @@ const removedStats =
     : '';
 const stats = `${validatedCanonicalPaths.length} canonical skills, ${ruleStats}${globStats}, ${subagentStats}${removedStats}`;
 
-export { reportPortabilityValidation } from './portability-report.js';
-
-const currentFilePath = fileURLToPath(import.meta.url);
-if (process.argv[1] === currentFilePath) {
-  const exitCode = reportPortabilityValidation(stats, writtenPaths, issues);
-  if (exitCode !== 0) {
-    process.exit(exitCode);
-  }
+const exitCode = reportPortabilityValidation(stats, writtenPaths, issues);
+if (exitCode !== 0) {
+  process.exit(exitCode);
 }

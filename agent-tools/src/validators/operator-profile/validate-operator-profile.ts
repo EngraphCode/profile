@@ -34,7 +34,6 @@
  */
 
 import { homedir } from 'node:os';
-import { fileURLToPath } from 'node:url';
 
 import { writeErrorLine, writeLine } from '../../core/terminal-output.js';
 import { parseCheckArgs } from './operator-profile-check-args.js';
@@ -148,11 +147,7 @@ async function main(argv: readonly string[]): Promise<number> {
   return checkRoot(root.value, args.value.emit);
 }
 
-const currentFilePath = fileURLToPath(import.meta.url);
-
-if (process.argv[1] === currentFilePath) {
-  // process.exitCode, never process.exit(): exit() can terminate before
-  // piped stdout/stderr flush, truncating the output a caller captures.
-  // Nothing runs after this assignment; the process ends when the loop drains.
-  process.exitCode = await main(process.argv.slice(2));
-}
+// process.exitCode, never process.exit(): exit() can terminate before
+// piped stdout/stderr flush, truncating the output a caller captures.
+// Nothing runs after this assignment; the process ends when the loop drains.
+process.exitCode = await main(process.argv.slice(2));
