@@ -278,9 +278,10 @@ Copilot CLI does with an empty stdout has not been observed.
 
 The shim `.claude/hooks/run-pretooluse-guard.mjs` takes control of the verdict
 when the artefact does not run cleanly — something a direct `node <guard>.js`
-cannot do (a direct `node <missing>.js` exits 1, which Claude Code treats as
-non-blocking and would *silently allow* the call). It splits the two
-artefact-failure shapes:
+cannot do. A direct `node <missing>.js` exits 1, and unless the entry sets
+`onFailure` to `block`, Claude Code lets the call go on after a hook that exits
+1 or cannot start. The shim splits the two artefact-failure shapes, and the
+setting covers a third, the hook itself:
 
 - **Present but broken** — the guard is built but crashes, is killed, fails its
   module load, or is called with no path: the shim **fails closed** (exit 2),
@@ -293,6 +294,12 @@ artefact-failure shapes:
   artefact and the rebuild command goes to stderr **and** is appended to
   `.claude/logs/hook-errors.log` (the harness does not surface PreToolUse stderr
   on an allow, so the log is the durable, auditable record).
+- **The hook itself fails** — it passes its 5 seconds, `node` is not on the
+  PATH, or the shim is missing. `onFailure: "block"` on the three entries
+  refuses the call (Claude Code 2.1.295 or later). Bash, Edit and Write are then
+  all refused, so the cause is mended from a terminal outside Claude Code.
+  [Claude Code's documentation on hooks](https://code.claude.com/docs/en/hooks#disable-or-remove-hooks)
+  says how to start a run without them.
 
 The Read / `UserPromptSubmit` secrets-scan hooks (via
 `.claude/hooks/_lib/log-hook-errors.sh`) are deliberately **best-effort /

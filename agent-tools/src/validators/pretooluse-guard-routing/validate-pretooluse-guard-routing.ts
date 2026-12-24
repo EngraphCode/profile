@@ -16,7 +16,8 @@ import {
  * of routing through the shim `.claude/hooks/run-pretooluse-guard.mjs`.
  *
  * Direct invocation (`node <guard>.js`) fails OPEN *silently* when the artefact
- * is missing (node exits 1, which Claude Code treats as non-blocking). The shim
+ * is missing (node exits 1, which Claude Code treats as non-blocking unless the
+ * entry sets `onFailure` to `block`). The shim
  * takes control of the verdict instead — fail closed (exit 2) for a
  * built-but-broken guard, deliberate loud-and-logged fail open for a not-yet-built
  * one. This gate locks in shim routing so a silent revert cannot reopen the
