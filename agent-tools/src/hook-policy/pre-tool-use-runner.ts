@@ -5,8 +5,8 @@ import { dispatchPreToolUse, type RunPreToolUseDispatchOptions } from './dispatc
 /**
  * Composition root for the unified PreToolUse hook: one artefact serves the
  * Bash, Edit, and Write matchers by wiring the three production routes and
- * the Claude-contract renderer into the bounded dispatcher. Importing this
- * module runs nothing; `pre-tool-use-dispatch.ts` is the executable.
+ * the Claude-contract renderer into the bounded dispatcher. Importing it does
+ * not run the guard; `pre-tool-use-dispatch.ts` is the executable.
  *
  * @packageDocumentation
  */
