@@ -9,19 +9,16 @@
  *
  * A file path (rather than a multi-line `--refs` value) is used so the ref text
  * survives pnpm's shell-command argument handling as a single clean token.
+ *
+ * It runs whenever it is loaded, so nothing may import it; import
+ * `scan-pushed-ranges.ts` instead.
  */
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 import { resolveTrustedGit } from '../core/trusted-git.js';
-import {
-  computePushScanRanges,
-  degradedScanWarning,
-  type ComputePushScanRangesInput,
-} from './compute-push-scan-ranges.js';
-
-export type PushSecretScanArgs = ComputePushScanRangesInput;
+import type { ComputePushScanRangesInput } from './compute-push-scan-ranges.js';
+import { runPushSecretScan } from './scan-pushed-ranges.js';
 
 /**
  * Ask git which remotes are configured. Whether the push destination can
@@ -49,11 +46,11 @@ function readConfiguredRemotes(): string[] {
  * (used directly) or `--refs-file <path>` (read via the injected `readFile`,
  * keeping this function testable without touching the filesystem).
  */
-export function parseArgs(
+function parseArgs(
   argv: readonly string[],
   readFile: (path: string) => string,
   configuredRemotes: readonly string[],
-): PushSecretScanArgs {
+): ComputePushScanRangesInput {
   let remoteName = '';
   let refsText = '';
   for (let index = 0; index < argv.length; index += 1) {
@@ -78,36 +75,6 @@ export function parseArgs(
   return { remoteName, refsText, configuredRemotes };
 }
 
-/**
- * Run `scanRange` over each computed range. `scanRange` returns true when a
- * range is clean, false when gitleaks reports a leak or fails to run. Pure
- * orchestration over an injected scanner and an injected warning sink.
- *
- * A scan that has lost its incremental range is announced through `warn`
- * BEFORE the first range runs (R6) — after the walk, an operator has already
- * spent the minutes the warning exists to explain.
- *
- * @returns the process exit code: 0 when every range is clean, 1 otherwise.
- */
-export function runPushSecretScan(
-  args: PushSecretScanArgs,
-  scanRange: (range: string) => boolean,
-  warn: (message: string) => void,
-): number {
-  const ranges = computePushScanRanges(args);
-  const degraded = degradedScanWarning(ranges, args);
-  if (degraded !== undefined) {
-    warn(degraded);
-  }
-  let allClean = true;
-  for (const range of ranges) {
-    if (!scanRange(range)) {
-      allClean = false;
-    }
-  }
-  return allClean ? 0 : 1;
-}
-
 /** Scan one range with gitleaks; its own output is inherited to the terminal. */
 function scanRangeWithGitleaks(range: string): boolean {
   const result = spawnSync(
@@ -130,14 +97,11 @@ function scanRangeWithGitleaks(range: string): boolean {
   return result.status === 0;
 }
 
-const currentFilePath = fileURLToPath(import.meta.url);
-if (process.argv[1] === currentFilePath) {
-  const args = parseArgs(
-    process.argv.slice(2),
-    (path) => readFileSync(path, 'utf8'),
-    readConfiguredRemotes(),
-  );
-  process.exit(
-    runPushSecretScan(args, scanRangeWithGitleaks, (message) => process.stderr.write(message)),
-  );
-}
+const args = parseArgs(
+  process.argv.slice(2),
+  (path) => readFileSync(path, 'utf8'),
+  readConfiguredRemotes(),
+);
+process.exit(
+  runPushSecretScan(args, scanRangeWithGitleaks, (message) => process.stderr.write(message)),
+);
