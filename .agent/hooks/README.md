@@ -269,6 +269,13 @@ executes the previously-compiled artefact. The failure direction is safe: a
 stale guard still blocks every already-published pattern; only a *newly added*
 pattern is unenforced until the next build.
 
+A guard answers in one of two ways when it runs cleanly, both with exit 0. A
+refusal is one JSON line on stdout with `permissionDecision: "deny"` and its
+reason. A pass leaves stdout empty: it makes no permission decision, so the
+host's own rules, prompt and automatic check apply. A pass also writes
+`[hook-policy] no policy match` to stderr, as a sign that the guard ran. What
+Copilot CLI does with an empty stdout has not been observed.
+
 The shim `.claude/hooks/run-pretooluse-guard.mjs` takes control of the verdict
 when the artefact does not run cleanly — something a direct `node <guard>.js`
 cannot do (a direct `node <missing>.js` exits 1, which Claude Code treats as
