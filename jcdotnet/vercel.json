@@ -1,4 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "git diff --quiet \"${VERCEL_GIT_PREVIOUS_SHA}\" HEAD -- . ../package.json ../pnpm-lock.yaml ../pnpm-workspace.yaml ../tsconfig.base.json ../runtime-only-scripts || exit 1",
+  "installCommand": "PRACTICE_SKIP_AGENT_TOOLS_BOOTSTRAP=1 pnpm install",
   "buildCommand": "dnf install -y nss mesa-libgbm libdrm libxkbcommon libXdamage && npx puppeteer browsers install chrome && pnpm run build"
 }
