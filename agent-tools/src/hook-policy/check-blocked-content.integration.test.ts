@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { runPreToolUseDispatch } from './pre-tool-use-dispatch.js';
+import { runPreToolUseDispatch } from './pre-tool-use-runner.js';
 
 /**
  * Guard-level behaviour for both host payload shapes, with injected policy

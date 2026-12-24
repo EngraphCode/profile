@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildPreToolUseDenyResponse } from '../../src/hook-policy/content-deny-response.js';
 import { loadScopedContentBlocks } from '../../src/hook-policy/policy-loader.js';
-import { runPreToolUseDispatch } from '../../src/hook-policy/pre-tool-use-dispatch.js';
+import { runPreToolUseDispatch } from '../../src/hook-policy/pre-tool-use-runner.js';
 import {
   PreToolUseDenyResponseSchema,
   type PreToolUseDenyResponse,
