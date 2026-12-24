@@ -8,13 +8,17 @@ import { fileURLToPath } from 'node:url';
  * All three policy matchers in `.claude/settings.json` share this one dist
  * artefact, so a cold-start breakage under plain `node` fails every guarded
  * tool call at once. The smoke proves the built artefact starts, reads a
- * benign Bash payload from stdin, and emits exactly one decision line with
- * exit 0.
+ * benign Bash payload from stdin, and passes it: exit 0 and stdout empty. An
+ * artefact that ran nothing would look the same, so it must also have written
+ * its pass sign on stderr.
  */
 
 const smokeDir = fileURLToPath(new URL('.', import.meta.url));
 const repoRoot = resolve(smokeDir, '..', '..');
 const artefactPath = resolve(repoRoot, 'agent-tools/dist/src/hook-policy/pre-tool-use-dispatch.js');
+
+/** What a pass says on stderr, so that no other text there counts as a pass. */
+const PASS_SIGN = 'no policy match';
 
 const BENIGN_PAYLOAD = `${JSON.stringify({
   tool_name: 'Bash',
@@ -31,7 +35,7 @@ let stderr = '';
 
 const timeout = setTimeout(() => {
   child.kill('SIGTERM');
-  fail('pre-tool-use-dispatch smoke timed out before the built artefact produced a decision');
+  fail('pre-tool-use-dispatch smoke timed out before the built artefact finished');
 }, 10_000);
 
 child.stdout.setEncoding('utf8');
@@ -54,19 +58,15 @@ child.on('close', (code) => {
   if (code !== 0) {
     fail(`pre-tool-use-dispatch smoke exited ${code ?? 'without a code'}\n${stderr}`);
   }
-  const lines = stdout.split('\n').filter(Boolean);
-  if (lines.length !== 1) {
+  if (stdout !== '') {
     fail(
-      `pre-tool-use-dispatch smoke expected exactly one decision line, got ${lines.length}:\n${stdout}`,
+      `pre-tool-use-dispatch smoke expected empty stdout for the benign payload, got:\n${stdout}`,
     );
   }
-  const line = lines[0] ?? '';
-  if (!line.includes('"permissionDecision":"allow"')) {
-    fail(
-      `pre-tool-use-dispatch smoke expected an allow decision for the benign payload, got:\n${line}`,
-    );
+  if (!stderr.includes(PASS_SIGN)) {
+    fail(`pre-tool-use-dispatch smoke expected "${PASS_SIGN}" on stderr, got:\n${stderr}`);
   }
-  process.stdout.write('pre-tool-use-dispatch smoke OK: one allow decision, exit 0\n');
+  process.stdout.write('pre-tool-use-dispatch smoke OK: empty stdout, pass sign, exit 0\n');
 });
 
 child.stdin.write(BENIGN_PAYLOAD);

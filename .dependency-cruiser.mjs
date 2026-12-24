@@ -61,14 +61,24 @@ export default {
         path: '^agent-tools/src/hook-policy/(evaluate|policy-snapshot)\\.ts$',
       },
       to: {
-        path: '^agent-tools/src/hook-policy/(dispatcher|claude-adapter|claude-renderer|content-deny-response|pre-tool-use-dispatch)\\.ts$',
+        path: '^agent-tools/src/hook-policy/(dispatcher|claude-adapter|claude-renderer|content-deny-response|pre-tool-use-runner|pre-tool-use-dispatch)\\.ts$',
+      },
+    },
+    {
+      name: 'no-import-of-hook-policy-entry',
+      severity: 'error',
+      comment:
+        'The guard entry (pre-tool-use-dispatch) runs the guard and exits as soon as it is loaded: it is started, never imported. Import the composition root (pre-tool-use-runner) instead.',
+      from: {},
+      to: {
+        path: '^agent-tools/src/hook-policy/pre-tool-use-dispatch\\.ts$',
       },
     },
     {
       name: 'no-hook-policy-dispatcher-to-hosts',
       severity: 'error',
       comment:
-        'The generic dispatcher owns arbitration only: routes and renderers are injected at the composition root (pre-tool-use-dispatch), never imported.',
+        'The generic dispatcher owns arbitration only: routes and renderers are injected at the composition root (pre-tool-use-runner), never imported.',
       from: {
         path: '^agent-tools/src/hook-policy/dispatcher\\.ts$',
       },
