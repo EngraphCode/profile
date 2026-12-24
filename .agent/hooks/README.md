@@ -149,8 +149,8 @@ Failure semantics:
   innate immunity — fast, broad accident prevention that "never silently
   misses a known pathogen" — not resistance to a bypass sought on purpose; a
   seat that wants a destructive effect and hides it behind an expansion has
-  left the class the guard exists for. The host treats a hook timeout as an
-  allow, so matching is linear in the command line: its cost is never
+  left the class the guard exists for. The hook runs under a
+  timeout, so matching is linear in the command line: its cost is never
   driven by the input it judges. Adoption prices each entry's false
   positives (PDR-044 licenses them): an `rm -rf` entry also blocks
   `pnpm rm -r --force <pkg>`, a real package-manager command.

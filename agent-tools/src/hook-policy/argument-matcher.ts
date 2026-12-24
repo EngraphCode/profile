@@ -42,7 +42,7 @@ export { parseArgvPattern } from './argv-pattern.js';
  * with the same effect (`find -delete`, a scripting language, `rimraf`).
  * The guard's promise is PDR-044 innate immunity — fast, broad accident
  * prevention — not resistance to a bypass sought on purpose; and because
- * the host treats a hook timeout as an allow, matching is linear in the
+ * the hook runs under a timeout, matching is linear in the
  * command line so its cost is never driven by the input it judges. The
  * broad modes remain available beside it; which entries move onto this one
  * is the policy's decision, taken entry by entry.
@@ -135,7 +135,7 @@ function invocationMatches(
  * How many words naming the command are tried as the invocation per segment.
  * A wrapper's operand can shadow the real invocation (`xargs -a rm -- rm -rf`),
  * so the first word is not always it; a bound keeps the cost linear in the
- * segment, since the hook's timeout is an allow.
+ * segment, since the hook runs under a timeout.
  */
 const MAX_INVOCATION_CANDIDATES = 8;
 
