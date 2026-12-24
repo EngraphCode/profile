@@ -10,12 +10,15 @@ import { fileURLToPath } from 'node:url';
  * tool call at once. The smoke proves the built artefact starts, reads a
  * benign Bash payload from stdin, and passes it: exit 0 and stdout empty. An
  * artefact that ran nothing would look the same, so it must also have written
- * its pass sign on stderr; the renderer's test holds the words.
+ * its pass sign on stderr.
  */
 
 const smokeDir = fileURLToPath(new URL('.', import.meta.url));
 const repoRoot = resolve(smokeDir, '..', '..');
 const artefactPath = resolve(repoRoot, 'agent-tools/dist/src/hook-policy/pre-tool-use-dispatch.js');
+
+/** What a pass says on stderr, so that no other text there counts as a pass. */
+const PASS_SIGN = 'no policy match';
 
 const BENIGN_PAYLOAD = `${JSON.stringify({
   tool_name: 'Bash',
@@ -60,8 +63,8 @@ child.on('close', (code) => {
       `pre-tool-use-dispatch smoke expected empty stdout for the benign payload, got:\n${stdout}`,
     );
   }
-  if (stderr === '') {
-    fail('pre-tool-use-dispatch smoke expected the pass sign on stderr, got none');
+  if (!stderr.includes(PASS_SIGN)) {
+    fail(`pre-tool-use-dispatch smoke expected "${PASS_SIGN}" on stderr, got:\n${stderr}`);
   }
   process.stdout.write('pre-tool-use-dispatch smoke OK: empty stdout, pass sign, exit 0\n');
 });

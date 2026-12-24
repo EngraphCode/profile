@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { claudePolicyRoutes } from './claude-adapter.js';
@@ -24,9 +25,11 @@ export async function runPreToolUseDispatch(
   return dispatchPreToolUse(claudePolicyRoutes, renderClaudeDecision, options);
 }
 
-const currentFilePath = fileURLToPath(import.meta.url);
+// Real paths, because a checkout reached through a symbolic link starts this file by another name.
+const startedPath = process.argv[1];
+const ownPath = fileURLToPath(import.meta.url);
 
-if (process.argv[1] === currentFilePath) {
+if (startedPath !== undefined && realpathSync(startedPath) === realpathSync(ownPath)) {
   const { exitCode } = await runPreToolUseDispatch();
   process.exit(exitCode);
 }
