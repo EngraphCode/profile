@@ -191,8 +191,6 @@ const removedStats =
     : '';
 const stats = `${validatedCanonicalPaths.length} canonical skills, ${ruleStats}${globStats}, ${subagentStats}${removedStats}`;
 
-export { reportPortabilityValidation } from './portability-report.js';
-
 const exitCode = reportPortabilityValidation(stats, writtenPaths, issues);
 if (exitCode !== 0) {
   process.exit(exitCode);

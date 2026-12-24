@@ -43,8 +43,7 @@ function readConfiguredRemotes(): string[] {
 
 /**
  * Parse the hook-supplied argv: `--remote <name>` and either `--refs <text>`
- * (used directly) or `--refs-file <path>` (read via the injected `readFile`,
- * keeping this function testable without touching the filesystem).
+ * (used directly) or `--refs-file <path>` (read via the injected `readFile`).
  */
 function parseArgs(
   argv: readonly string[],

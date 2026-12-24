@@ -25,7 +25,7 @@ const YELLOW = '\x1b[33m';
 const RESET = '\x1b[0m';
 
 /** Injectable seams for {@link runPreventAccidentalMajorVersion} (testing + composition). */
-export interface PreventAccidentalMajorVersionOptions {
+interface PreventAccidentalMajorVersionOptions {
   /**
    * Caller-supplied commit-message file path. The CLI entry passes
    * `process.argv[2]`; tests pass it explicitly (and omit it to exercise the
