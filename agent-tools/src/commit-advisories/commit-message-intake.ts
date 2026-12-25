@@ -1,0 +1,106 @@
+/**
+ * The arguments of `check-commit-message`, which mirror `git commit`, and the
+ * message that its `-m` paragraphs make. Pure, so the tests import it.
+ */
+
+export const USAGE = `Usage: pnpm agent-tools:check-commit-message [-m <msg>]... [-F <file>]
+
+Test a commit message against this repo's commitlint configuration in
+isolation from the rest of the pre-commit / commit-msg hook chain.
+
+Message intake (mirrors \`git commit\`):
+  -m <msg>     One paragraph. Repeat to add more paragraphs, joined by
+               blank lines (identical to \`git commit -m … -m …\`).
+  -F <file>    Read the message from <file>. Use \`-F -\` for stdin.
+  (no flags)   Read the message from stdin.
+
+\`-m\` and \`-F\` are mutually exclusive (matches \`git commit\`).
+
+Exit codes:
+  0  conforms; 1  violates; 2  invalid usage.`;
+
+/** Parsed command-line intent, or a usage error to report on stderr. */
+export type ParsedArgs =
+  | { readonly kind: 'messages'; readonly msgs: readonly string[] }
+  | { readonly kind: 'file'; readonly file: string }
+  | { readonly kind: 'stdin' }
+  | { readonly kind: 'error'; readonly message: string };
+
+/**
+ * Parse the `-m` / `-F` argument vector, mirroring `git commit` intake.
+ * `-m` and `-F` are mutually exclusive; unknown flags are a usage error.
+ */
+type CollectedFlags =
+  { readonly msgs: readonly string[]; readonly file?: string } | { readonly error: string };
+
+type FlagStep =
+  | { readonly kind: 'msg'; readonly value: string }
+  | { readonly kind: 'file'; readonly value: string }
+  | { readonly kind: 'error'; readonly message: string };
+
+/** Interpret a single `-m`/`-F` flag and its value into one step. */
+function readFlag(arg: string | undefined, value: string | undefined): FlagStep {
+  if (arg === '-h' || arg === '--help') {
+    return { kind: 'error', message: USAGE };
+  }
+  if (arg !== '-m' && arg !== '-F') {
+    return {
+      kind: 'error',
+      message: `check-commit-message: unknown argument: ${arg ?? ''}\n${USAGE}`,
+    };
+  }
+  if (value === undefined) {
+    return { kind: 'error', message: USAGE };
+  }
+  return arg === '-m' ? { kind: 'msg', value } : { kind: 'file', value };
+}
+
+/** Collect `-m` / `-F` flag values from the argument vector (flat, early-return). */
+function collectFlags(argv: readonly string[]): CollectedFlags {
+  const msgs: string[] = [];
+  let file: string | undefined;
+
+  for (let index = 0; index < argv.length; index += 2) {
+    const step = readFlag(argv[index], argv[index + 1]);
+    if (step.kind === 'error') {
+      return { error: step.message };
+    }
+    if (step.kind === 'msg') {
+      msgs.push(step.value);
+    } else {
+      file = step.value;
+    }
+  }
+
+  return file === undefined ? { msgs } : { msgs, file };
+}
+
+export function parseArgs(argv: readonly string[]): ParsedArgs {
+  const collected = collectFlags(argv);
+  if ('error' in collected) {
+    return { kind: 'error', message: collected.error };
+  }
+  const { msgs, file } = collected;
+
+  if (file !== undefined && msgs.length > 0) {
+    return {
+      kind: 'error',
+      message: 'check-commit-message: -m and -F are mutually exclusive (matches git commit).',
+    };
+  }
+  if (msgs.length > 0) {
+    return { kind: 'messages', msgs };
+  }
+  if (file !== undefined) {
+    return { kind: 'file', file };
+  }
+  return { kind: 'stdin' };
+}
+
+/**
+ * Assemble `-m` paragraphs into a commit message: paragraphs joined by a blank
+ * line, with a single trailing newline (identical to `git commit -m … -m …`).
+ */
+export function assembleMessage(msgs: readonly string[]): string {
+  return `${msgs.join('\n\n')}\n`;
+}

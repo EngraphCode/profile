@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { runPushSecretScan } from './run-push-secret-scan.js';
+import { runPushSecretScan } from './scan-pushed-ranges.js';
 
 /**
  * The pre-push scan's orchestration over an injected scanner and an injected
