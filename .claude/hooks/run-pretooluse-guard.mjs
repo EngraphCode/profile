@@ -3,9 +3,10 @@
 //
 // The PreToolUse guards live in agent-tools/dist (gitignored, materialised by
 // the build). Invoking `node <missing>.js` directly exits 1, which Claude Code
-// treats as a NON-BLOCKING error — so a missing/broken guard would SILENTLY let
-// the dangerous tool call proceed unguarded. This wrapper takes control of the
-// verdict and splits the two failure shapes:
+// treats as a NON-BLOCKING error unless the entry sets `onFailure` to `block` —
+// so a missing/broken guard would SILENTLY let the dangerous tool call proceed
+// unguarded. This wrapper takes control of the verdict and splits the two failure
+// shapes:
 //
 //   - guard PRESENT but broken (crashes, killed, failed module load, bad args):
 //     fail CLOSED (exit 2) — a built guard that misbehaves is a suspicious signal.
@@ -27,7 +28,9 @@ import { fileURLToPath } from 'node:url';
 
 import { appendOwnerOnlyLog } from './_lib/append-owner-only-log.mjs';
 
-const BLOCK = 2; // Claude Code hook contract: only exit 2 blocks the tool call.
+// Claude Code hook contract: only exit 2 blocks the tool call, unless the entry sets
+// `onFailure` to `block`.
+const BLOCK = 2;
 
 const repoRoot =
   process.env.CLAUDE_PROJECT_DIR ?? resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -58,7 +61,8 @@ const appendHookErrorLog = (message) => {
 // this shim (the relative specifier resolves against this file, NOT
 // CLAUDE_PROJECT_DIR). Node strips the types at runtime. A dynamic import is used
 // so a load failure can be caught and made to fail closed — a static import that
-// threw would exit 1, which Claude Code treats as non-blocking (fail open).
+// threw would exit 1, which Claude Code treats as non-blocking (fail open) unless the
+// entry sets `onFailure` to `block`.
 let resolveGuardExitCode;
 let decideMissingGuardArtifact;
 try {
