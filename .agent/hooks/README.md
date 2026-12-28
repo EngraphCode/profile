@@ -294,12 +294,15 @@ setting covers a third, the hook itself:
   artefact and the rebuild command goes to stderr **and** is appended to
   `.claude/logs/hook-errors.log` (the harness does not surface PreToolUse stderr
   on an allow, so the log is the durable, auditable record).
-- **The hook itself fails** — it passes its 5 seconds, `node` is not on the
-  PATH, or the shim is missing. `onFailure: "block"` on the three entries
-  refuses the call (Claude Code 2.1.295 or later). Bash, Edit and Write are then
-  all refused, so the cause is mended from a terminal outside Claude Code.
-  [Claude Code's documentation on hooks](https://code.claude.com/docs/en/hooks#disable-or-remove-hooks)
-  says how to start a run without them.
+- **The hook itself fails** — it passes its 5 seconds, cannot start, exits with a
+  code other than 0 or 2 (`node` is not on the PATH, or the shim is missing), or
+  prints output that Claude Code cannot read. `onFailure: "block"` on the three
+  entries refuses that call (Claude Code 2.1.295 or later). The next call runs the
+  hook again, so a single timeout refuses one call only. While a cause lasts, it
+  refuses every Bash, Edit and Write, so repair it from a terminal outside Claude
+  Code: put `node` on the PATH that Claude Code starts with, bring a missing shim
+  back from git, or, where the guard keeps passing its 5 seconds, rebuild it with
+  `pnpm agent-tools:build`.
 
 The Read / `UserPromptSubmit` secrets-scan hooks (via
 `.claude/hooks/_lib/log-hook-errors.sh`) are deliberately **best-effort /
