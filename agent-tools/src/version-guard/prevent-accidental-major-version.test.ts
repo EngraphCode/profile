@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { runPreventAccidentalMajorVersion } from './prevent-accidental-major-version.js';
+import { runPreventAccidentalMajorVersion } from './major-version-check.js';
 
 const GIT_DIR = '/repo/.git';
 

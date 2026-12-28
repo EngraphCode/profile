@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { assembleMessage, parseArgs } from './check-commit-message.js';
+import { assembleMessage, parseArgs } from './commit-message-intake.js';
 
 describe('parseArgs', () => {
   it('collects repeated -m paragraphs', () => {

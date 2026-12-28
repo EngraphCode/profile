@@ -1,8 +1,5 @@
 #!/usr/bin/env node
 
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
-
 import { isErr } from '@engraph/result';
 
 import { writeErrorLine, writeLine } from '../core/terminal-output.js';
@@ -64,15 +61,4 @@ async function main(): Promise<void> {
   process.exitCode = verdict.exitCode;
 }
 
-/** True when this module is the process's CLI entry (repo-check.ts pattern). */
-function isCliEntryPoint(): boolean {
-  const entryPoint = process.argv[1];
-  if (entryPoint === undefined) {
-    return false;
-  }
-  return import.meta.url === pathToFileURL(path.resolve(entryPoint)).href;
-}
-
-if (isCliEntryPoint()) {
-  await main();
-}
+await main();
