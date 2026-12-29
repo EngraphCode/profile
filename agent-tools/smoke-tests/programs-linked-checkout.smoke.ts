@@ -10,7 +10,8 @@ import { writeLine } from '../src/core/terminal-output.js';
 /**
  * Smoke for command-line programs in a checkout reached through a link: a
  * TypeScript entry and the script that runs before an install each do their work
- * there. Each is given input that it refuses, so that its answer is seen.
+ * there. Each is given input that it refuses, so that its answer is seen. The script
+ * is also imported by a program that Node reads from stdin, which must not run it.
  *
  * The programs that are also imported, and so ask whether Node was started with
  * them, each give the same output and the same exit code by the plain path and
@@ -85,6 +86,17 @@ try {
     1,
     /running pnpm 0\.0\.0 does not match the pinned pnpm/u,
   );
+  const imported = spawnSync(process.execPath, ['--input-type=module', '-'], {
+    cwd: checkout,
+    encoding: 'utf8',
+    env: { ...process.env, npm_config_user_agent: 'pnpm/0.0.0' },
+    input: "await import('./runtime-only-scripts/validate-package-manager-version.mjs');",
+    timeout: 30_000,
+  });
+  if (imported.error !== undefined) {
+    throw imported.error;
+  }
+  assert.equal(imported.status, 0, `import from stdin: exit code; stderr:\n${imported.stderr}`);
 
   mkdirSync(emptyFolder);
   const failures: string[] = [];
