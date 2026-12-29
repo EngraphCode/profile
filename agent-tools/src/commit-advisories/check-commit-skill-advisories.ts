@@ -46,8 +46,7 @@
  * commit-message check (e.g. `-F .git/COMMIT_EDITMSG`, `-m "subject"`).
  */
 
-import { fileURLToPath } from 'node:url';
-
+import { isEntryModule } from '../core/entry-module.js';
 import { runFileBackedChild } from '../core/file-backed-child.js';
 import { resolvePnpm } from '../spawn/pnpm-path.js';
 
@@ -171,9 +170,7 @@ async function main(forwardedArgs: readonly string[]): Promise<number> {
   return result.exitCode;
 }
 
-const currentFilePath = fileURLToPath(import.meta.url);
-
-if (process.argv[1] === currentFilePath) {
+if (isEntryModule(import.meta.url, process.argv[1])) {
   const exitCode = await main(process.argv.slice(2));
   process.exit(exitCode);
 }

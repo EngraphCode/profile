@@ -15,10 +15,10 @@
  */
 
 import { homedir } from 'node:os';
-import { fileURLToPath } from 'node:url';
 
 import { err, ok, type Result } from '@engraph/result';
 
+import { isEntryModule } from '../../core/entry-module.js';
 import { writeErrorLine, writeLine } from '../../core/terminal-output.js';
 import { pullProfile, type GitRunner } from './operator-profile-git.js';
 import { pushProfile } from './operator-profile-git-push.js';
@@ -169,9 +169,7 @@ async function main(argv: readonly string[]): Promise<number> {
   return runPush(root.value, target.value, command.value.message);
 }
 
-const currentFilePath = fileURLToPath(import.meta.url);
-
-if (process.argv[1] === currentFilePath) {
+if (isEntryModule(import.meta.url, process.argv[1])) {
   // process.exitCode, never process.exit(): exit() can terminate before
   // piped stdout/stderr flush, truncating the output a caller captures.
   // Nothing runs after this assignment; the process ends when the loop drains.
