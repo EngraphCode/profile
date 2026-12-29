@@ -15,21 +15,74 @@ import { writeLine } from '../src/core/terminal-output.js';
  *
  * The programs that are also imported, and so ask whether Node was started with
  * them, each give the same output and the same exit code by the plain path and
- * through the link. The arguments make each answer without changing anything:
- * its help, a refusal of its arguments, or a check that only reads. Each of these
- * runs in an empty folder. A program that Node reads from stdin also imports them all,
- * which must run none of them.
+ * through the link. By the plain path each must end by itself with an exit code
+ * and the words listed for it, so that two like crashes, or two launches that do
+ * not end, never pass as the same answer. The arguments make each answer without
+ * changing anything: its help, a refusal of its arguments, or a check that only
+ * reads. Each of these runs in an empty folder. A program that Node reads from
+ * stdin also imports them all, which must run none of them.
  */
 
-const IMPORTED_PROGRAMS: readonly (readonly [program: string, ...args: string[]])[] = [
-  ['agent-tools/src/bin/codex-reviewer-resolve.ts', '--help'],
-  ['agent-tools/src/ci/ci-turbo-report.ts', 'no-such-summary.json'],
-  ['agent-tools/src/commit-advisories/check-commit-skill-advisories.ts'],
-  ['agent-tools/dist/src/encoding/check-encoding.js', '--help'],
-  ['agent-tools/src/pr-throughput/cli.ts', '--help'],
-  ['agent-tools/src/repo-check/repo-check.ts', '--help'],
-  ['agent-tools/src/validators/fitness-vocabulary/validate-fitness-vocabulary.ts'],
-  ['agent-tools/src/validators/operator-profile/operator-profile-sync.ts'],
+interface ImportedProgram {
+  readonly program: string;
+  readonly args: readonly string[];
+  /** More than one only where the program's verdict follows what the repository holds. */
+  readonly exitCodes: readonly number[];
+  /** Words that only the program's own work writes, whatever the repository holds. */
+  readonly says: RegExp;
+}
+
+const IMPORTED_PROGRAMS: readonly ImportedProgram[] = [
+  {
+    program: 'agent-tools/src/bin/codex-reviewer-resolve.ts',
+    args: ['--help'],
+    exitCodes: [0],
+    says: /^Usage: codex-reviewer-resolve /mu,
+  },
+  {
+    program: 'agent-tools/src/ci/ci-turbo-report.ts',
+    args: ['no-such-summary.json'],
+    exitCodes: [0],
+    says: /^::warning::Unable to generate Turbo summary: /mu,
+  },
+  {
+    // The empty folder has no such script, so the first check that it starts fails.
+    program: 'agent-tools/src/commit-advisories/check-commit-skill-advisories.ts',
+    args: [],
+    exitCodes: [1],
+    says: /^commit-skill ADVISORY check "fitness" failed /mu,
+  },
+  {
+    program: 'agent-tools/dist/src/encoding/check-encoding.js',
+    args: ['--help'],
+    exitCodes: [0],
+    says: /^Usage: pnpm agent-tools:check-encoding /mu,
+  },
+  {
+    program: 'agent-tools/src/pr-throughput/cli.ts',
+    args: ['--help'],
+    exitCodes: [0],
+    says: /^Usage: pnpm agent-tools:pr-throughput /mu,
+  },
+  {
+    program: 'agent-tools/src/repo-check/repo-check.ts',
+    args: ['--help'],
+    exitCodes: [0],
+    says: /^Usage: pnpm agent-tools:repo-check /mu,
+  },
+  {
+    // It exits 1 where the repository holds a retired word. Either verdict ends in these words.
+    program: 'agent-tools/src/validators/fitness-vocabulary/validate-fitness-vocabulary.ts',
+    args: [],
+    exitCodes: [0, 1],
+    says: /the three-zone vocabulary\./u,
+  },
+  {
+    program: 'agent-tools/src/validators/operator-profile/operator-profile-sync.ts',
+    args: [],
+    exitCodes: [2],
+    says: /usage: operator-profile-sync /u,
+  },
 ];
 
 const checkout = resolve(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
@@ -44,7 +97,10 @@ interface Answer {
   readonly stderr: string;
 }
 
-/** Start one program by its path under `root`, and return what it wrote and its exit code. */
+/**
+ * Start one program by its path under `root`, and return what it wrote and its exit code.
+ * A launch that did not start, ran out of time or was ended by a signal is no answer: it throws.
+ */
 function answerFrom(root: string, program: string, args: readonly string[]): Answer {
   const run = spawnSync(process.execPath, ['--import', tsx, join(root, program), ...args], {
     cwd: emptyFolder,
@@ -52,6 +108,10 @@ function answerFrom(root: string, program: string, args: readonly string[]): Ans
     env: { ...process.env, CLAUDE_PROJECT_DIR: checkout, npm_config_user_agent: 'pnpm/0.0.0' },
     timeout: 60_000,
   });
+  if (run.error !== undefined) {
+    throw run.error;
+  }
+  assert.equal(run.signal, null, `${program} must end by itself; stderr:\n${run.stderr}`);
   return { status: run.status, stdout: run.stdout, stderr: run.stderr };
 }
 
@@ -105,7 +165,7 @@ try {
     encoding: 'utf8',
     env: { ...process.env, CLAUDE_PROJECT_DIR: checkout, npm_config_user_agent: 'pnpm/0.0.0' },
     input: IMPORTED_PROGRAMS.map(
-      ([program]) =>
+      ({ program }) =>
         `await import(${JSON.stringify(pathToFileURL(join(checkout, program)).href)});`,
     ).join('\n'),
     timeout: 60_000,
@@ -120,9 +180,13 @@ try {
   );
 
   const failures: string[] = [];
-  for (const [program, ...args] of IMPORTED_PROGRAMS) {
+  for (const { program, args, exitCodes, says } of IMPORTED_PROGRAMS) {
     const plain = answerFrom(checkout, program, args);
-    assert.notEqual(plain.stdout + plain.stderr, '', `${program} must answer by the plain path`);
+    assert.ok(
+      plain.status !== null && exitCodes.includes(plain.status),
+      `${program}: exit code ${String(plain.status)} by the plain path, not ${exitCodes.join(' or ')}; stderr:\n${plain.stderr}`,
+    );
+    assert.match(plain.stdout + plain.stderr, says, `${program}: what it says by the plain path`);
     try {
       assert.deepEqual(answerFrom(link, program, args), plain);
     } catch (error: unknown) {
