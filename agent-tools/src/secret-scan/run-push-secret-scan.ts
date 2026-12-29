@@ -18,7 +18,7 @@ import { readFileSync } from 'node:fs';
 
 import { resolveTrustedGit } from '../core/trusted-git.js';
 import type { ComputePushScanRangesInput } from './compute-push-scan-ranges.js';
-import { runPushSecretScan } from './scan-pushed-ranges.js';
+import { pushedRangeArgs, runPushSecretScan } from './scan-pushed-ranges.js';
 
 /**
  * Ask git which remotes are configured. Whether the push destination can
@@ -76,19 +76,15 @@ function parseArgs(
 
 /** Scan one range with gitleaks; its own output is inherited to the terminal. */
 function scanRangeWithGitleaks(range: string): boolean {
-  const result = spawnSync(
-    'gitleaks',
-    ['detect', '--redact=100', '--source', '.', `--log-opts=${range}`],
-    {
-      stdio: ['ignore', 'inherit', 'inherit'],
-      env: {
-        ...process.env,
-        GIT_CONFIG_COUNT: '1',
-        GIT_CONFIG_KEY_0: 'diff.renameLimit',
-        GIT_CONFIG_VALUE_0: '3000',
-      },
+  const result = spawnSync('gitleaks', pushedRangeArgs(range), {
+    stdio: ['ignore', 'inherit', 'inherit'],
+    env: {
+      ...process.env,
+      GIT_CONFIG_COUNT: '1',
+      GIT_CONFIG_KEY_0: 'diff.renameLimit',
+      GIT_CONFIG_VALUE_0: '3000',
     },
-  );
+  });
   if (result.error !== undefined) {
     process.stderr.write(`gitleaks failed to run: ${result.error.message}\n`);
     return false;
