@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { writeLine } from '../src/core/terminal-output.js';
 
@@ -17,7 +17,8 @@ import { writeLine } from '../src/core/terminal-output.js';
  * them, each give the same output and the same exit code by the plain path and
  * through the link. The arguments make each answer without changing anything:
  * its help, a refusal of its arguments, or a check that only reads. Each of these
- * runs in an empty folder.
+ * runs in an empty folder. A program that Node reads from stdin also imports them all,
+ * which must run none of them.
  */
 
 const IMPORTED_PROGRAMS: readonly (readonly [program: string, ...args: string[]])[] = [
@@ -99,6 +100,25 @@ try {
   assert.equal(imported.status, 0, `import from stdin: exit code; stderr:\n${imported.stderr}`);
 
   mkdirSync(emptyFolder);
+  const allImported = spawnSync(process.execPath, ['--import', tsx, '--input-type=module', '-'], {
+    cwd: emptyFolder,
+    encoding: 'utf8',
+    env: { ...process.env, CLAUDE_PROJECT_DIR: checkout, npm_config_user_agent: 'pnpm/0.0.0' },
+    input: IMPORTED_PROGRAMS.map(
+      ([program]) =>
+        `await import(${JSON.stringify(pathToFileURL(join(checkout, program)).href)});`,
+    ).join('\n'),
+    timeout: 60_000,
+  });
+  if (allImported.error !== undefined) {
+    throw allImported.error;
+  }
+  assert.deepEqual(
+    { status: allImported.status, stdout: allImported.stdout, stderr: allImported.stderr },
+    { status: 0, stdout: '', stderr: '' },
+    `import of the programs from stdin: exit code and output; stderr:\n${allImported.stderr}`,
+  );
+
   const failures: string[] = [];
   for (const [program, ...args] of IMPORTED_PROGRAMS) {
     const plain = answerFrom(checkout, program, args);
