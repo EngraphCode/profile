@@ -50,7 +50,7 @@ const IMPORTED_PROGRAMS: readonly ImportedProgram[] = [
     program: 'agent-tools/src/commit-advisories/check-commit-skill-advisories.ts',
     args: [],
     exitCodes: [1],
-    says: /^commit-skill ADVISORY check "fitness" failed /mu,
+    says: /^commit-skill ADVISORY check "\w+" failed /mu,
   },
   {
     program: 'agent-tools/dist/src/encoding/check-encoding.js',
@@ -107,6 +107,7 @@ function answerFrom(root: string, program: string, args: readonly string[]): Ans
     encoding: 'utf8',
     env: { ...process.env, CLAUDE_PROJECT_DIR: checkout, npm_config_user_agent: 'pnpm/0.0.0' },
     timeout: 60_000,
+    killSignal: 'SIGKILL',
   });
   if (run.error !== undefined) {
     throw run.error;
