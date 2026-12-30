@@ -42,6 +42,40 @@ overrides:
   # This override IS the hold — lift it when the project moves Node majors
   # (docs/engineering/build-system.md §Dependency updates).
   '@types/node': '^24.13.3'
+  # Security floors added 2026-12-30. Each is scoped to the line the tree uses and
+  # bounded below its next major, and each names the package that still declares a
+  # range admitting an affected release. Remove an entry when that range no longer does.
+  # cross-spawn: GHSA-ghv9-86vm-4v8m (critical), GHSA-m6qr-m48x-3xhh and
+  # GHSA-w3gc-668g-rf8f (high), patched in 7.1.1. Windows only. Through eslint.
+  'cross-spawn@7': '>=7.1.1 <8'
+  # domutils 4: GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr (high), patched in
+  # 4.1.0. Through css-select 7, under accept-md-runtime's linkedom. The 3.x line,
+  # which linkedom's htmlparser2 10 needs, has no patched release.
+  'domutils@4': '>=4.1.0 <5'
+  # es-toolkit: GHSA-mc5p-3gj7-h877 (high), patched in 1.53.1. Through commitlint
+  # and ink.
+  'es-toolkit@1': '>=1.53.1 <2'
+  # parse5: GHSA-wp8c-jm64-5g84 (high), patched in 8.1.1. Through jsdom.
+  'parse5@8': '>=8.1.1 <9'
+  # source-map-js: GHSA-68fv-2mgg-jv7q (high), patched in 1.2.2. Through postcss
+  # and css-tree.
+  'source-map-js@1': '>=1.2.2 <2'
+  # undici: GHSA-xjj6-f33q-929c, GHSA-2m5v-pch6-74hx and GHSA-qrxm-fqhp-jwvm
+  # (high), patched in 6.29.1 and 8.12.2. The undici repository's later advisories
+  # of 2026-12-04, absent from GitHub's reviewed database on 2026-12-30, patch the
+  # 8 line in 8.14.1 (GHSA-v75p-g438-v7rr, GHSA-w33r-f3gw-3gch, GHSA-8gc2-q8ww-ghwg
+  # and GHSA-mf4q-95qj-5v8f, all high). The 6 line is @vercel/blob's, the 8 line jsdom's.
+  'undici@6': '>=6.29.1 <7'
+  'undici@8': '>=8.14.1 <9'
+  # ws: GHSA-37g9-w4hg-h9qr (high), patched in 8.23.0. The ws repository's later
+  # advisories, absent from GitHub's reviewed database on 2026-12-30, run to
+  # GHSA-8862-65x6-997w and GHSA-25qv-j4h4-x525 (high), patched in 8.23.4. Through
+  # puppeteer-core and ink.
+  'ws@8': '>=8.23.4 <9'
+  # zod 4: GHSA-mrhx-c7xc-m3w5 (high), patched in 4.6.6. @vercel/cli-config, under
+  # @vercel/blob, pins 4.1.11 exactly. Aligned with the manifests' ^4.6.6: move
+  # them together.
+  'zod@4': '>=4.6.6 <5'
   # Security floor per major line. The tree holds two lines, each through
   # minimatch: 1.x through minimatch 3 (ESLint 9 and the eslint-plugin-import,
   # -jsx-a11y and -react plugins), 5.x through minimatch 10 (ESLint 10,
@@ -147,9 +181,12 @@ overrides:
   # theirs: an unscoped selector would force a later 14.x consumer across a
   # major, and that consumer needs its own floor (>=14.3.2) instead. Bounded
   # below 16. Remove when markdownlint-cli2 declares markdown-it
-  # >=15.0.2; before removing ANY floor here, read every vulnerable range of
+  # >=15.2.2; before removing ANY floor here, read every vulnerable range of
   # the advisories it names, never only the number in the entry.
-  'markdown-it@15': '>=15.0.2 <16'
+  # Floor raised to 15.2.2 on 2026-12-30, for GHSA-gfr2-rv44-r23c (high; 15.0.3)
+  # and the markdown-it repository's later GHSA-jhpg-x5vq-g93g (15.1.0),
+  # GHSA-fr4w-pm8g-6jv6 (15.2.1) and GHSA-jjvp-r8pp-c49x (15.2.2), all high.
+  'markdown-it@15': '>=15.2.2 <16'
   nanoid: '>=3.3.18 <4'
   # Security floor per major line, scoped 2026-09-17: GHSA-c2c7-rcm5-vvqj
   # (high; CVE-2026-33671; ReDoS via extglob quantifiers) and GHSA-3v7f-55p6-f55p
