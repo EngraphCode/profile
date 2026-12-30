@@ -33,7 +33,7 @@ echo "🛡️ Running secret scan (pushed commits only; CI scans full history)..
 # tested range logic lives in agent-tools/src/secret-scan/; here we only capture
 # git's ref lines into a temp file (a clean single-token path survives pnpm's
 # argument handling) and hand them to the scanner, which scans ONLY the pushed
-# commits. The CI secret-scan job runs the full `HEAD --branches --tags` scan as the
+# commits. The CI secret-scan job runs the full `--branches --tags` scan as the
 # comprehensive backstop, so no history goes unscanned.
 pushed_refs="$(mktemp)"
 [ -t 0 ] || cat > "$pushed_refs"   # capture git's ref lines once (empty on a manual/TTY run)
