@@ -4,9 +4,10 @@
  *
  * The guards live in `agent-tools/dist` (gitignored, built on install). Invoking
  * them directly with `node <missing>.js` exits 1 — which Claude Code treats as a
- * non-blocking error, so a missing/broken guard would *silently* let the tool
- * call proceed unguarded. The shim `.claude/hooks/run-pretooluse-guard.mjs` takes
- * control of the verdict instead: fail closed (exit 2) for a built-but-broken
+ * non-blocking error unless the entry sets `onFailure` to `block`, so a
+ * missing/broken guard would *silently* let the tool call proceed unguarded. The
+ * shim `.claude/hooks/run-pretooluse-guard.mjs` takes control of the verdict
+ * instead: fail closed (exit 2) for a built-but-broken
  * guard, deliberate loud-and-logged fail open for a not-yet-built one. This gate
  * prevents a silent revert to the direct-`node` form, which would reopen the
  * uncontrolled silent fail-open window.

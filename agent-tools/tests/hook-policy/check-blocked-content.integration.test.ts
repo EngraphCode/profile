@@ -2,20 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { buildPreToolUseDenyResponse } from '../../src/hook-policy/content-deny-response.js';
 import { loadScopedContentBlocks } from '../../src/hook-policy/policy-loader.js';
-import { runPreToolUseDispatch } from '../../src/hook-policy/pre-tool-use-dispatch.js';
+import { runPreToolUseDispatch } from '../../src/hook-policy/pre-tool-use-runner.js';
 import {
   PreToolUseDenyResponseSchema,
   type PreToolUseDenyResponse,
 } from '../../src/hook-policy/types.js';
-
-/** The explicit allow decision every clean evaluation now writes. */
-const ALLOW_DECISION_LINE = `${JSON.stringify({
-  hookSpecificOutput: {
-    hookEventName: 'PreToolUse',
-    permissionDecision: 'allow',
-    permissionDecisionReason: 'no policy match',
-  },
-})}\n`;
 
 async function* stdinFromJson(payload: unknown): AsyncGenerator<Buffer> {
   yield Buffer.from(JSON.stringify(payload));
@@ -61,7 +52,7 @@ describe('runPreToolUseDispatch', () => {
     );
   });
 
-  it('produces no output when the pattern already existed in prior content', async () => {
+  it('leaves stdout empty when the pattern already existed in prior content', async () => {
     const stdoutChunks: string[] = [];
     const stderrChunks: string[] = [];
 
@@ -86,8 +77,7 @@ describe('runPreToolUseDispatch', () => {
     });
 
     expect(result).toStrictEqual({ exitCode: 0 });
-    expect(stdoutChunks).toStrictEqual([ALLOW_DECISION_LINE]);
-    expect(stderrChunks).toStrictEqual([]);
+    expect(stdoutChunks).toStrictEqual([]);
   });
 
   it('uses an injected prior-content reader for Write payloads', async () => {
@@ -117,8 +107,7 @@ describe('runPreToolUseDispatch', () => {
     });
 
     expect(result).toStrictEqual({ exitCode: 0 });
-    expect(stdoutChunks).toStrictEqual([ALLOW_DECISION_LINE]);
-    expect(stderrChunks).toStrictEqual([]);
+    expect(stdoutChunks).toStrictEqual([]);
   });
 
   it('returns exitCode 2 and writes to stderr on error', async () => {
@@ -216,7 +205,7 @@ describe('runPreToolUseDispatch', () => {
     });
 
     expect(result).toStrictEqual({ exitCode: 0 });
-    expect(stdoutChunks).toStrictEqual([ALLOW_DECISION_LINE]);
+    expect(stdoutChunks).toStrictEqual([]);
   });
 });
 
@@ -383,7 +372,7 @@ describe('canonical policy: SHA-in-permanent-doc regex (WS4)', () => {
     });
 
     expect(result).toStrictEqual({ exitCode: 0 });
-    expect(stdoutChunks).toStrictEqual([ALLOW_DECISION_LINE]);
+    expect(stdoutChunks).toStrictEqual([]);
   });
 
   it('the wired-up guard does NOT deny a SHA in inline code on a data-shaped line (excludes_inline_code applies to data-shaped context)', async () => {
@@ -408,6 +397,6 @@ describe('canonical policy: SHA-in-permanent-doc regex (WS4)', () => {
     });
 
     expect(result).toStrictEqual({ exitCode: 0 });
-    expect(stdoutChunks).toStrictEqual([ALLOW_DECISION_LINE]);
+    expect(stdoutChunks).toStrictEqual([]);
   });
 });

@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { buildPreToolUseDenyResponse, findBlockedPattern } from './blocked-patterns.js';
 import { loadBlockedPatterns, loadRawPolicyJson } from './policy-loader.js';
-import { runPreToolUseDispatch } from './pre-tool-use-dispatch.js';
+import { runPreToolUseDispatch } from './pre-tool-use-runner.js';
 import { parseArgvPattern } from './argument-matcher.js';
 import { BLOCKED_PATTERN_MATCH_KINDS } from './types.js';
 

@@ -149,8 +149,8 @@ Failure semantics:
   innate immunity — fast, broad accident prevention that "never silently
   misses a known pathogen" — not resistance to a bypass sought on purpose; a
   seat that wants a destructive effect and hides it behind an expansion has
-  left the class the guard exists for. The host treats a hook timeout as an
-  allow, so matching is linear in the command line: its cost is never
+  left the class the guard exists for. The hook runs under a
+  timeout, so matching is linear in the command line: its cost is never
   driven by the input it judges. Adoption prices each entry's false
   positives (PDR-044 licenses them): an `rm -rf` entry also blocks
   `pnpm rm -r --force <pkg>`, a real package-manager command.
@@ -269,11 +269,19 @@ executes the previously-compiled artefact. The failure direction is safe: a
 stale guard still blocks every already-published pattern; only a *newly added*
 pattern is unenforced until the next build.
 
+A guard answers in one of two ways when it runs cleanly, both with exit 0. A
+refusal is one JSON line on stdout with `permissionDecision: "deny"` and its
+reason. A pass leaves stdout empty: it makes no permission decision, so the
+host's own rules, prompt and automatic check apply. A pass also writes
+`[hook-policy] no policy match` to stderr, as a sign that the guard ran. What
+Copilot CLI does with an empty stdout has not been observed.
+
 The shim `.claude/hooks/run-pretooluse-guard.mjs` takes control of the verdict
 when the artefact does not run cleanly — something a direct `node <guard>.js`
-cannot do (a direct `node <missing>.js` exits 1, which Claude Code treats as
-non-blocking and would *silently allow* the call). It splits the two
-artefact-failure shapes:
+cannot do. A direct `node <missing>.js` exits 1, and unless the entry sets
+`onFailure` to `block`, Claude Code lets the call go on after a hook that exits
+1 or cannot start. The shim splits the two artefact-failure shapes, and the
+setting covers a third, the hook itself:
 
 - **Present but broken** — the guard is built but crashes, is killed, fails its
   module load, or is called with no path: the shim **fails closed** (exit 2),
@@ -286,6 +294,15 @@ artefact-failure shapes:
   artefact and the rebuild command goes to stderr **and** is appended to
   `.claude/logs/hook-errors.log` (the harness does not surface PreToolUse stderr
   on an allow, so the log is the durable, auditable record).
+- **The hook itself fails** — it passes its 5 seconds, cannot start, exits with a
+  code other than 0 or 2 (`node` is not on the PATH, or the shim is missing), or
+  prints output that Claude Code cannot read. `onFailure: "block"` on the three
+  entries refuses that call (Claude Code 2.1.295 or later). The next call runs the
+  hook again, so a single timeout refuses one call only. While a cause lasts, it
+  refuses every Bash, Edit and Write, so repair it from a terminal outside Claude
+  Code: put `node` on the PATH that Claude Code starts with, bring a missing shim
+  back from git, or, where the guard keeps passing its 5 seconds, rebuild it with
+  `pnpm agent-tools:build`.
 
 The Read / `UserPromptSubmit` secrets-scan hooks (via
 `.claude/hooks/_lib/log-hook-errors.sh`) are deliberately **best-effort /
