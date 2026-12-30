@@ -29,6 +29,7 @@ function run(args: {
   remoteName: string;
   refsText: string;
   configuredRemotes?: readonly string[];
+  ignoreFileExists?: boolean;
 }): {
   exit: number;
   scanned: string[];
@@ -43,6 +44,7 @@ function run(args: {
       return true;
     },
     (message) => warnings.push(message),
+    args.ignoreFileExists ?? false,
   );
   return { exit, scanned, warnings };
 }
@@ -110,6 +112,18 @@ describe('runPushSecretScan', () => {
     expect(result.scanned).toEqual([`${LOCAL} --not --remotes=origin`]);
   });
 
+  it('refuses to scan while a .gitleaksignore could hide a finding', () => {
+    const result = run({
+      remoteName: 'origin',
+      refsText: `refs/heads/lane ${LOCAL} refs/heads/lane ${REMOTE}`,
+      ignoreFileExists: true,
+    });
+
+    expect(result.exit).toBe(1);
+    expect(result.scanned).toEqual([]);
+    expect(result.warnings[0]).toContain('.gitleaks.toml');
+  });
+
   it('reports a leak as a non-zero exit', () => {
     const exit = runPushSecretScan(
       {
@@ -119,6 +133,7 @@ describe('runPushSecretScan', () => {
       },
       () => false,
       () => undefined,
+      false,
     );
 
     expect(exit).toBe(1);

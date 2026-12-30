@@ -187,8 +187,8 @@ Conditions that keep the policy honest:
      so it can block the PR but cannot stop a credential leaving the
      machine; only the pre-transfer scan can. The instrument mirrors the
      hook's own scope (pushed commits, not history — CI's full
-     `--branches --tags` scan is the comprehensive backstop):
-     `gitleaks detect --redact=100 --ignore-gitleaks-allow --source . --log-opts="origin/<branch>..HEAD"`
+     `HEAD --branches --tags` scan is the comprehensive backstop):
+     `test ! -e .gitleaksignore && gitleaks detect --redact=100 --ignore-gitleaks-allow --source . --log-opts="origin/<branch>..HEAD"`
      (first push of a branch: range from `origin/engraph`). That range covers
      the one push shape this policy authorises — the checked-out branch to its
      matching `origin` branch. A push naming anything else (a tag, another

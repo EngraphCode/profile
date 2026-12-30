@@ -57,13 +57,13 @@ before printing. The same discipline applies to sub-agent briefs: never ask a su
 ## Secret scanning
 
 The repo is scanned with `gitleaks`. The `secrets:scan` stage is part of `pnpm check` (the pre-push
-gate) and CI runs it on every push and pull request; both walk every branch and tag. It catches
-accidental credentials but does not detect PII or psychological content — the rules in
-[privacy.md](privacy.md) cover those categories.
+gate) and CI runs it on every push and pull request; both walk the commit that is checked out and every
+branch and tag. It catches accidental credentials but does not detect PII or psychological content —
+the rules in [privacy.md](privacy.md) cover those categories.
 
 Broad allowlisting is not permitted. If a token-like placeholder must remain in tracked docs, first
 choose one that the scan does not take for a secret. If none will do, write a narrow allowance for that
-line in `.gitleaks.toml`, with its reason.
+line in `.gitleaks.toml`, with its reason. No scan runs while there is a `.gitleaksignore`.
 
 Path-level allowlists exist only for third-party reference material (`.agent/reference/**`) and
 whatever else `.gitleaks.toml` declares.
