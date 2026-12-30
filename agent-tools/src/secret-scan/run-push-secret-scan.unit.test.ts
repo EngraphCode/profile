@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { runPushSecretScan } from './scan-pushed-ranges.js';
+import { pushedRangeArgs, runPushSecretScan } from './scan-pushed-ranges.js';
 
 /**
  * The pre-push scan's orchestration over an injected scanner and an injected
@@ -122,5 +122,14 @@ describe('runPushSecretScan', () => {
     );
 
     expect(exit).toBe(1);
+  });
+});
+
+describe('pushedRangeArgs', () => {
+  it('scans the range it is handed, with the option on allowances', () => {
+    const args = pushedRangeArgs(`${REMOTE}..${LOCAL}`);
+
+    expect(args).toContain(`--log-opts=${REMOTE}..${LOCAL}`);
+    expect(args).toContain('--ignore-gitleaks-allow');
   });
 });

@@ -5,6 +5,21 @@ import {
 } from './compute-push-scan-ranges.js';
 
 /**
+ * The arguments gitleaks is given for one range of pushed commits. An allowance
+ * is written in `.gitleaks.toml`, with its reason.
+ */
+export function pushedRangeArgs(range: string): string[] {
+  return [
+    'detect',
+    '--redact=100',
+    '--ignore-gitleaks-allow',
+    '--source',
+    '.',
+    `--log-opts=${range}`,
+  ];
+}
+
+/**
  * Run `scanRange` over each computed range. `scanRange` returns true when a
  * range is clean, false when gitleaks reports a leak or fails to run. Pure
  * orchestration over an injected scanner and an injected warning sink.
