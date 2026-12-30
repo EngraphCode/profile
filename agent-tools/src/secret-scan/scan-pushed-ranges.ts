@@ -28,13 +28,23 @@ export function pushedRangeArgs(range: string): string[] {
  * BEFORE the first range runs (R6) — after the walk, an operator has already
  * spent the minutes the warning exists to explain.
  *
+ * gitleaks always honours a `.gitleaksignore` in the folder it scans, and has no
+ * option against it, so nothing is scanned while there is one.
+ *
  * @returns the process exit code: 0 when every range is clean, 1 otherwise.
  */
 export function runPushSecretScan(
   args: ComputePushScanRangesInput,
   scanRange: (range: string) => boolean,
   warn: (message: string) => void,
+  ignoreFileExists: boolean,
 ): number {
+  if (ignoreFileExists) {
+    warn(
+      'secret scan: write an allowance in .gitleaks.toml, with its reason, and remove .gitleaksignore.\n',
+    );
+    return 1;
+  }
   const ranges = computePushScanRanges(args);
   const degraded = degradedScanWarning(ranges, args);
   if (degraded !== undefined) {

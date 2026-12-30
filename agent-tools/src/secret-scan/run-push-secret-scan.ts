@@ -5,7 +5,7 @@
  * this with `--remote <name> --refs-file <path>`. This is the thin IO adapter
  * around the pure {@link computePushScanRanges}: it resolves the ranges to scan,
  * runs gitleaks over each, and exits non-zero if any range reports a leak. The
- * full `--branches --tags` history scan stays in CI (`pnpm secrets:scan`).
+ * full `HEAD --branches --tags` history scan stays in CI (`pnpm secrets:scan`).
  *
  * A file path (rather than a multi-line `--refs` value) is used so the ref text
  * survives pnpm's shell-command argument handling as a single clean token.
@@ -14,7 +14,7 @@
  * `scan-pushed-ranges.ts` instead.
  */
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 import { resolveTrustedGit } from '../core/trusted-git.js';
 import type { ComputePushScanRangesInput } from './compute-push-scan-ranges.js';
@@ -98,5 +98,10 @@ const args = parseArgs(
   readConfiguredRemotes(),
 );
 process.exit(
-  runPushSecretScan(args, scanRangeWithGitleaks, (message) => process.stderr.write(message)),
+  runPushSecretScan(
+    args,
+    scanRangeWithGitleaks,
+    (message) => process.stderr.write(message),
+    existsSync('.gitleaksignore'),
+  ),
 );
